@@ -1,4 +1,4 @@
-import { StructNode, type IValueTypeAccess, type IValueAccess, type IPropertyProvider, DataNode, FuncArgType } from "schema-node-core";
+import { StructNode, type IValueTypeAccess, type IValueAccess, type IPropertyProvider, DataNode, FuncArgType, Require } from "schema-node-core";
 
 /** Function call argument node */
 export class EventDeclareArgNode extends StructNode {

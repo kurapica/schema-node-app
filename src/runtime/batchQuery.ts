@@ -112,12 +112,12 @@ const processAppDataQueryQueue = debounce(() => {
   let provider = getAppSchemaProvider();
   provider
     ?.batchQueryAppData(combineQueries)
-    .then((res) => {
+    .then(async (res) => {
       // reg schema
       if (res.schemas?.length)
       {
         res.schemas.forEach((schema) => _setLoadState(schema, SchemaLoadState.Service));
-        (getNodeType('') as unknown as INamespaceNodeType)?.saveSubNodeSchema(res.schemas);
+        (await getNodeType('') as unknown as INamespaceNodeType)?.saveSubNodeSchema(res.schemas);
       }
       saveAppSchema(res.results?.filter((r) => r.schema).map((r) => r.schema!) || []);
 
