@@ -1,12 +1,42 @@
-import { getPropertiesBySchemaKind, NodeType, ValueType, getNodeType, NS_SYSTEM_OBJECT, getProperty, Relations, type RelationSchema, RelationType, SCHEMA_KIND_NODE_FUNC_ARG, _LS, Display, type Entry, FUNC_RETURN, type IPropertyProvider, type IValueAccess, setPropertyValue, splitString, getPropertyValue } from "schema-node-core";
+import { getPropertiesBySchemaKind, NodeType, ValueType, getNodeType, NS_SYSTEM_OBJECT, getProperty, Relations, RelationType, SCHEMA_KIND_NODE_FUNC_ARG, Display, _LS, FUNC_RETURN, setPropertyValue, splitString, getPropertyValue } from "schema-node-core";
 
-import { FunArgsType, type INodeType, type IProperty, type IRelation, type IRelationProvider, type IValueTypeAccess } from "schema-node-core";
-import type { WorkflowSchema } from "./type";
+import { FunArgsType, type INodeType, type IProperty, type IRelation, type IRelationProvider, type IValueTypeAccess, type RelationSchema, type Entry, type IValueAccess, type IPropertyProvider } from "schema-node-core";
+import type { WorkflowNodeSchema, WorkflowSchema } from "./type";
 
-import { SCHEMA_KIND_NODE_WORKFLOW, WORKFLOW_KIND_WORKFLOW } from "../../utils/constant";
+import { SCHEMA_KIND_NODE_WORKFLOW, SCHEMA_KIND_NODE_WORKFLOW_NODE, WORKFLOW_KIND_WORKFLOW } from "../../utils/constant";
 
-export class WorkflowType extends NodeType implements IValueTypeAccess, IRelationProvider{
+/** The runtime type of a complete workflow definition. */
+export class WorkflowType extends NodeType {
   private _workflowSchema?: WorkflowSchema;
+
+  override loadProperties(): IProperty[] {
+    this._workflowSchema = getPropertyValue<WorkflowSchema>(this.getNodeSchema(), "workflow");
+    return this._workflowSchema ? Array.from(getPropertiesBySchemaKind(this._workflowSchema, SCHEMA_KIND_NODE_WORKFLOW)) : [];
+  }
+
+  override async load(threadId?: string) {
+    for (const step of this._workflowSchema?.steps ?? []) {
+      if (step.payload)
+        step.payloadValueType = await getNodeType(step.payload, this.generics, this.genericParams, undefined, threadId) as ValueType;
+    }
+  }
+
+  override unload(): void {
+    for (const step of this._workflowSchema?.steps ?? [])
+      step.payloadValueType = undefined;
+  }
+
+  override *getRefTypes(): Generator<INodeType> {
+    for (const step of this._workflowSchema?.steps ?? []) {
+      if (step.payloadValueType) yield step.payloadValueType;
+    }
+    yield* super.getRefTypes();
+  }
+}
+
+/** The runtime type of a workflow step node definition. */
+export class WorkflowNodeType extends NodeType implements IValueTypeAccess, IRelationProvider{
+  private _workflowNodeSchema?: WorkflowNodeSchema;
   private _relations: IRelation[] | undefined;
   private _args?: FunArgsType;
   private _objectType: IValueTypeAccess | undefined;
@@ -23,34 +53,34 @@ export class WorkflowType extends NodeType implements IValueTypeAccess, IRelatio
   /** Argument definitions. */
   get args(): FunArgsType { return this._args! }  
 
-  get workflowKind(): string { return this._workflowSchema?.kind ?? WORKFLOW_KIND_WORKFLOW; }
+  get workflowKind(): string { return this._workflowNodeSchema?.kind ?? WORKFLOW_KIND_WORKFLOW; }
 
   override loadProperties(): IProperty[] {
-    this._workflowSchema = getPropertyValue<WorkflowSchema>(this.getNodeSchema(), "workflow");
-    return this._workflowSchema ? Array.from(getPropertiesBySchemaKind(this._workflowSchema, SCHEMA_KIND_NODE_WORKFLOW)) : [];
+    this._workflowNodeSchema = getPropertyValue<WorkflowNodeSchema>(this.getNodeSchema(), "workflowNode");
+    return this._workflowNodeSchema ? Array.from(getPropertiesBySchemaKind(this._workflowNodeSchema, SCHEMA_KIND_NODE_WORKFLOW_NODE)) : [];
   }
 
   override async load(threadId?: string) {
-    this._args = new FunArgsType(this._workflowSchema.args ?? []);
+    this._args = new FunArgsType(this._workflowNodeSchema?.args ?? []);
     await this._args.load(this.generics, this.genericParams, threadId);
     
     this._objectType = await getNodeType(NS_SYSTEM_OBJECT, undefined, undefined, undefined, threadId) as unknown as IValueTypeAccess;
 
-    if (this._workflowSchema?.payload) {
-      this._payload = await getNodeType(this._workflowSchema.payload,  this.generics, this.genericParams, undefined, threadId) as ValueType;
+    if (this._workflowNodeSchema?.payload) {
+      this._payload = await getNodeType(this._workflowNodeSchema.payload,  this.generics, this.genericParams, undefined, threadId) as ValueType;
     }
 
-    if (this._workflowSchema?.settings) {
-      this._state = await getNodeType(this._workflowSchema.settings,  this.generics, this.genericParams, undefined, threadId) as ValueType;
+    if (this._workflowNodeSchema?.settings) {
+      this._state = await getNodeType(this._workflowNodeSchema.settings,  this.generics, this.genericParams, undefined, threadId) as ValueType;
     }
 
-    if (this._workflowSchema?.session) {
-      this._session = await getNodeType(this._workflowSchema.session,  this.generics, this.genericParams, undefined, threadId) as ValueType;
+    if (this._workflowNodeSchema?.session) {
+      this._session = await getNodeType(this._workflowNodeSchema.session,  this.generics, this.genericParams, undefined, threadId) as ValueType;
     }
     
     // Load relations from Relations property
     if (!this.isGeneric) {
-      const relations = getProperty(this._workflowSchema, Relations)?.getValue<RelationSchema[]>();
+      const relations = getProperty(this._workflowNodeSchema, Relations)?.getValue<RelationSchema[]>();
       if (relations?.length)
       {
         const rtypes: IRelation[] = [];

@@ -1,12 +1,12 @@
-import { getNodeType, getPropertiesBySchemaKind, deepClone } from "schema-node-core";
+import { getPropertiesBySchemaKind, deepClone } from "schema-node-core";
 
-import type { NodeType, ValueType, IProperty } from "schema-node-core";
-import type { AppWorkflowSchema, AppWorkflowNodeSchema } from "./type";
+import type { NodeType, IProperty } from "schema-node-core";
+import type { AppWorkflowSchema } from "./type";
 import type { IAppType, IAppWorkflowType } from "../app/type";
 
 import { SCHEMA_KIND_APP_WORKFLOW } from "../../utils/constant";
 
-/** The type of the application workflow. */
+/** The type of the application workflow reference. */
 export class AppWorkflowType implements IAppWorkflowType {
   private readonly _appWorkflowSchema: AppWorkflowSchema;
   private _props?: IProperty[];
@@ -22,45 +22,36 @@ export class AppWorkflowType implements IAppWorkflowType {
   /** The name of the application. */
   get app(): string { return this.application.name; }
 
-  /** The name of the workflow. */
+  /** The name of the workflow reference. */
   get name(): string { return this._appWorkflowSchema.name; }
+
+  /** The referenced workflow type. */
+  get type(): string { return this._appWorkflowSchema.type; }
 
   /** Whether the workflow is active. */
   get active(): boolean { return this._appWorkflowSchema.active; }
 
-  /** The nodes of the workflow. */
-  get nodes(): AppWorkflowNodeSchema[] { return this._appWorkflowSchema.nodes; }
-
-  /** The error message of the workflow. */
+  /** The error message of the workflow reference. */
   get error(): string | undefined { return this._appWorkflowSchema.error; }
 
-  /** The schema of the workflow. */
+  /** The schema of the workflow reference. */
   getWorkflowSchema(): AppWorkflowSchema { return deepClone(this._appWorkflowSchema); }
 
-  /** Load the workflow. */
+  /** Load the workflow reference. */
   async load(threadId?: string) {
     this._props = Array.from(getPropertiesBySchemaKind(this._appWorkflowSchema, SCHEMA_KIND_APP_WORKFLOW));
-
-    for (const node of this._appWorkflowSchema.nodes) {
-      if (node.payload) {
-        node.payloadValueType = await getNodeType(node.payload, undefined, undefined, undefined, threadId) as ValueType;
-      }
-    }
   }
 
-  /** The reference types of the workflow. */
+  /** The reference types of the workflow reference. */
   *getRefTypes(): Generator<NodeType> {
-    for (const node of this._appWorkflowSchema.nodes) {
-      if (node.payloadValueType) yield node.payloadValueType;
-    }
   }
 
-  /** The property of the workflow. */
+  /** The property of the workflow reference. */
   getProperty<T extends IProperty>(propCtor: new () => T): T | undefined {
     return this._props?.find(p => p instanceof propCtor) as T;
   }
 
-  /** The properties of the workflow. */
+  /** The properties of the workflow reference. */
   *getProperties<T extends IProperty>(propCtor: new () => T): Generator<T> {
     if (this._props) {
       for (const prop of this._props) {

@@ -2,7 +2,7 @@ import { AppScopeType } from "../../enum/appScopeType";
 
 import type { INodeReference, IPropertyProvider, IRelation, IValueAccess, IValueTypeAccess, NodeSchema } from "schema-node-core";
 import type { AppFieldSchema } from "../appField/type";
-import type { AppWorkflowNodeSchema, AppWorkflowSchema } from "../appWorkflow/type";
+import type { AppWorkflowSchema } from "../appWorkflow/type";
 
 export interface AppSchema {
   /** The container for the app */
@@ -145,8 +145,8 @@ export interface IAppWorkflowType extends INodeReference {
   /** The active flag */
   get active(): boolean;
 
-  /** The workflow nodes */
-  get nodes(): AppWorkflowNodeSchema[];
+  /** The referenced workflow type */
+  get type(): string;
 
   /** Gets the workflow schema */
   getWorkflowSchema(): AppWorkflowSchema;

@@ -21,6 +21,8 @@ export interface ISchemaApiProtocolMeta {
   schemaFormat?: string[];
   kindProperties?: Record<string, string[]>;
   error?: string[];
+  /** The server declared features, e.g. "ai_chat"; absent when the server declares none. */
+  enableFeatures?: string[];
 }
 
 /**

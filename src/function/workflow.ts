@@ -1,10 +1,11 @@
-import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, combinePaths, Display, EntryRoot, getPropertyValue, NODE_KIND_ARRAY, NS_SYSTEM_ENTRY_ACCESS, NS_SYSTEM_LIST, NS_SYSTEM_STRING, setPropertyValue, ValueType, type Entry, type EntryAccess } from "schema-node-core";
-import { WorkflowType } from "../schema/workflow/runtime";
+import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, combinePaths, Display, EntryRoot, getPropertyValue, NODE_KIND_ARRAY, NS_SYSTEM_ENTRY_ACCESS, NS_SYSTEM_LIST, NS_SYSTEM_STRING, setPropertyValue, ValueType, type Entry, type EntryAccess, NS_SYSTEM_SCHEMA_FUNC } from "schema-node-core";
+import { WorkflowNodeType } from "../schema/workflow/runtime";
 import { Forkable } from "../schema/workflow/property";
 
 import { NODE_KIND_FUNCTION, NS_SYSTEM_BOOL } from "schema-node-core";
-import { NS_SYSTEM_SCHEMA_APP_WORKFLOW, NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW, NS_SYSTEM_SCHEMA_WORKFLOW } from "../utils";
-import type { AppWorkflowNodeSchema } from "../schema";
+import { NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW, NS_SYSTEM_SCHEMA_WORKFLOW } from "../utils";
+import type { FuncArg } from "schema-node-core";
+import type { WorkflowStepSchema } from "../schema";
 
 @Meta(SchemaType, NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW)
 @Meta(OfNodeKind, NODE_KIND_FUNCTION)
@@ -14,7 +15,7 @@ export class SystemReflectWorkflow
   @Meta(Return, NS_SYSTEM_BOOL)
   static async iskind(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
     workflow: string | undefined,
 
     @Meta(ArgName, "kind")
@@ -23,7 +24,7 @@ export class SystemReflectWorkflow
     kind: string
   ): Promise<boolean>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     return workflowType?.workflowKind.toLowerCase() === kind.toLowerCase();
   }
 
@@ -31,12 +32,12 @@ export class SystemReflectWorkflow
   @Meta(Return, NS_SYSTEM_BOOL)
   static async hasargs(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
     @Meta(Require, true)
     workflow: string
   ): Promise<boolean>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     return !!workflowType?.args?.length;
   }
 
@@ -44,12 +45,12 @@ export class SystemReflectWorkflow
   @Meta(Return, NS_SYSTEM_BOOL)
   static async hasstate(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
     @Meta(Require, true)
     workflow: string
   ): Promise<boolean>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     return !!workflowType?.state;
   }
 
@@ -57,12 +58,12 @@ export class SystemReflectWorkflow
   @Meta(Return, NS_SYSTEM_BOOL)
   static async isforkable(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
     @Meta(Require, true)
     workflow: string
   ): Promise<boolean>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     return workflowType?.getProperty(Forkable)?.getValue<boolean>() ?? false;
   }
 
@@ -70,12 +71,12 @@ export class SystemReflectWorkflow
   @Meta(Return, NS_SYSTEM_SCHEMA_WORKFLOW)
   static async getpayloadtype(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
     @Meta(Require, true)
     workflow: string
   ): Promise<string | undefined>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     return workflowType?.payload?.name;
   }
 
@@ -83,21 +84,25 @@ export class SystemReflectWorkflow
   @Meta(Return, NS_SYSTEM_SCHEMA_WORKFLOW)
   static async getstatetype(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
     @Meta(Require, true)
     workflow: string
   ): Promise<string | undefined>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     return workflowType?.state?.name;
   }
 
-  /** Gets the sub entries of the struct fields */
+  /** Gets the sub entries of the workflow args and step payloads */
   @Meta(Return, `${NS_SYSTEM_LIST}<${NS_SYSTEM_ENTRY_ACCESS}<${NS_SYSTEM_STRING}>>`)
   static async getaccessentries(
-    @Meta(ArgName, 'nodes')
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_APP_WORKFLOW}.nodes`)
-    nodes?: AppWorkflowNodeSchema[],
+    @Meta(ArgName, 'args')
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_FUNC}.args`)
+    args?: FuncArg[],
+
+    @Meta(ArgName, 'steps')
+    @Meta(SchemaType, `${NS_SYSTEM_LIST}<${NS_SYSTEM_SCHEMA_WORKFLOW}.step>`)
+    steps?: WorkflowStepSchema[],
 
     @Meta(ArgName, 'previous')
     @Meta(SchemaType, `${NS_SYSTEM_LIST}<${NS_SYSTEM_STRING}`)
@@ -121,31 +126,47 @@ export class SystemReflectWorkflow
     let curr: Entry<string> | undefined;
     let valueType: ValueType | undefined;
 
-    // filter by previous
-    if (nodes?.length && previous?.length){
+    // arguments from workflow args
+    if (args?.length) {
+      for (const arg of args) {
+        if (!arg.name || !arg.type) continue;
+        const argType = await getNodeType(arg.type) as ValueType;
+        if (!argType) continue;
+        const entry: Entry<string> = { value: arg.name, hasChildren: argType.kind !== NODE_KIND_ARRAY && argType.hasAccessEntries };
+        setPropertyValue(entry, Display, getPropertyValue(arg, Display) ?? _LS(arg.name));
+        first.push(entry);
+        if (!curr && path && (path === arg.name.toLowerCase() || path.startsWith(`${arg.name.toLowerCase()}.`))) {
+          curr = entry;
+          valueType = argType;
+        }
+      }
+    }
+
+    // filter steps by previous
+    if (steps?.length && previous?.length){
       const set = new Set(previous);
       const addSet = (prev: string[] | undefined) => {
         if (!prev?.length) return;
-        for (const n of nodes) {
-          if (set.has(n.name)) continue;
-          set.add(n.name);
-          addSet(n.previous);
+        for (const s of steps!) {
+          if (set.has(s.name)) continue;
+          set.add(s.name);
+          addSet(s.previous);
         }
       }
       addSet(previous);
-      nodes = nodes.filter(n => set.has(n.name));
+      steps = steps.filter(s => set.has(s.name));
     }
 
-    // nodes
-    for (let a of nodes ?? [])
+    // step nodes
+    for (const step of steps ?? [])
     {
-      if (!a.name || !a.type) continue;
-      const ftype = await getNodeType(a.type) as WorkflowType;
+      if (!step.name || !step.type) continue;
+      const ftype = await getNodeType(step.type) as WorkflowNodeType;
       if (!ftype?.payload) continue;
-      const entry: Entry<string> = { value: a.name, hasChildren: ftype.payload.kind !== NODE_KIND_ARRAY && ftype.payload.hasAccessEntries };
-      setPropertyValue(entry, Display, getPropertyValue(a, Display) ?? _LS(a.name));
+      const entry: Entry<string> = { value: step.name, hasChildren: ftype.payload.kind !== NODE_KIND_ARRAY && ftype.payload.hasAccessEntries };
+      setPropertyValue(entry, Display, getPropertyValue(step, Display) ?? _LS(step.name));
       first.push(entry);
-      if (!curr && path && (path === a.name.toLowerCase() || path.startsWith(`${a.name.toLowerCase()}.`))) {
+      if (!curr && path && (path === step.name.toLowerCase() || path.startsWith(`${step.name.toLowerCase()}.`))) {
         curr = entry;
         valueType = ftype.payload;
       }
@@ -190,24 +211,36 @@ export class SystemReflectWorkflow
     return root ? result.filter(e => (e.entry?.value?.length ?? 0) >= root.length) : result;
   }
 
-  /** Gets the value type of the struct field */
+  /** Gets the value type of the access path (args or step payloads) */
   @Meta(Return, NS_SYSTEM_STRING)
   static async getaccessvaluetype(
-    @Meta(ArgName, 'nodes')
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_APP_WORKFLOW}.nodes`)
-    @Meta(Require, true)
-    nodes: AppWorkflowNodeSchema[] = [],
+    @Meta(ArgName, 'args')
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_FUNC}.args`)
+    args?: FuncArg[],
+
+    @Meta(ArgName, 'steps')
+    @Meta(SchemaType, `${NS_SYSTEM_LIST}<${NS_SYSTEM_SCHEMA_WORKFLOW}.step>`)
+    steps?: WorkflowStepSchema[],
 
     @Meta(ArgName, 'path')
     @Meta(SchemaType, NS_SYSTEM_STRING)
-    path: string
+    path?: string
   ): Promise<string | undefined> {
     path = path?.toLowerCase();
     if (!path) return undefined;
     const dotIndex = path.indexOf('.');
     const fieldName = dotIndex === -1 ? path : path.substring(0, dotIndex);
-    const type = nodes?.find(a => a.name.toLowerCase() === fieldName)?.type;
-    const valueType = type ? (await getNodeType(type) as WorkflowType)?.payload : undefined;
+
+    // check workflow args first
+    const argType = args?.find(a => a.name?.toLowerCase() === fieldName)?.type;
+    if (argType) {
+      const valueType = await getNodeType(argType) as ValueType;
+      return dotIndex === -1 ? valueType?.name : valueType?.getAccessValueType(path.substring(dotIndex + 1))?.name;
+    }
+
+    // then step nodes
+    const stepType = steps?.find(s => s.name.toLowerCase() === fieldName)?.type;
+    const valueType = stepType ? (await getNodeType(stepType) as WorkflowNodeType)?.payload : undefined;
     return dotIndex === -1 ? valueType?.name : valueType?.getAccessValueType(path.substring(dotIndex + 1))?.name;
   }
 

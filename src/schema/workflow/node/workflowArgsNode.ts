@@ -1,6 +1,6 @@
 import { DataNode, StructNode, StringNode, ApplyMode, type CallArg, StructType, Observable, type IValueAccess, ArrayType, type IPropertyProvider, type Observer, FUNC_RETURN, splitString, ARRAY_ELEMENT, type ValueAccessFactory, type LocaleString, Display, _LS, ReadOnly, AccessEntryConsumer, buildFuncCall, NS_SYSTEM_SCHEMA_REFLECT_TYPE, NODE_SELF, SystemReflectType } from "schema-node-core";
 import { WorkflowVarNode } from "./workflowVarNode";
-import type { WorkflowType } from "../../workflow/runtime";
+import type { WorkflowNodeType } from "../runtime";
 import { WorkflowArgNode } from "./workflowArgNode";
 
 /** The workflow expression arguments data node */
@@ -8,7 +8,7 @@ export class WorkflowArgsNode extends DataNode implements Iterable<StructNode> {
   private _args: StructNode[] = [];
   private _varArg: WorkflowVarNode | undefined;
 
-  private _workflowType: WorkflowType | undefined;
+  private _workflowType: WorkflowNodeType | undefined;
   private _return: StringNode | undefined;
   private _mode: ApplyMode | undefined;
   private _initData: CallArg[] | undefined;
@@ -39,7 +39,7 @@ export class WorkflowArgsNode extends DataNode implements Iterable<StructNode> {
   // #region ── Method ────────────────────────────────────────────────────────
 
   /** Workflow => Arguments. */
-  refreshWorkflow(workflowType: WorkflowType | undefined) {
+  refreshWorkflow(workflowType: WorkflowNodeType | undefined) {
     if (workflowType == this._workflowType) return;
     this._workflowType = workflowType;
     this.rebuildArgs();

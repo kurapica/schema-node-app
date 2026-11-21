@@ -3,19 +3,22 @@ export const APP_PROVIDER = "$app";
 export const SCHEMA_KIND_APP = "app";
 export const SCHEMA_KIND_APP_FIELD = "app.field";
 export const SCHEMA_KIND_APP_WORKFLOW = "app.workflow";
-export const SCHEMA_KIND_APP_WORKFLOW_NODE = "app.workflow.node";
 
 export const SCHEMA_KIND_NODE_EVENT = "node.event";
 export const SCHEMA_KIND_NODE_WORKFLOW = "node.workflow";
+export const SCHEMA_KIND_NODE_WORKFLOW_NODE = "node.workflow.node";
+export const SCHEMA_KIND_NODE_WORKFLOW_STEP = "node.workflow.step";
 export const NODE_KIND_EVENT = "event";
 export const NODE_KIND_WORKFLOW = "workflow";
+export const NODE_KIND_WORKFLOW_NODE = "workflow.node";
 
 export const SCHEMA_KIND_ORDER_EVENT = 20;
-export const SCHEMA_KIND_ORDER_WORKFLOW = 21;
+export const SCHEMA_KIND_ORDER_WORKFLOW_NODE = 21;
+export const SCHEMA_KIND_ORDER_WORKFLOW = 22;
+export const SCHEMA_KIND_ORDER_WORKFLOW_STEP = 23;
 export const SCHEMA_KIND_ORDER_APP = 30;
 export const SCHEMA_KIND_ORDER_APP_FIELD = 31;
 export const SCHEMA_KIND_ORDER_APP_WORKFLOW = 32;
-export const SCHEMA_KIND_ORDER_APP_WORKFLOW_NODE = 33;
 
 export const NS_SYSTEM_EVENT = "system.event";
 export const NS_SYSTEM_WORKFLOW = "system.workflow";

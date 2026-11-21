@@ -97,11 +97,56 @@ export function setSchemaApiProtocol(protocol: ISchemaApiProtocolMeta): boolean 
       schemaFormat: protocol.schemaFormat,
       kindProperties: protocol.kindProperties,
       error: scanErrorPaths(protocol.response?.fields),
+      enableFeatures: protocol.enableFeatures,
     };
     setSchemaKindServerProperties(protocol.kindProperties || {});
     return true;
   }
   return false;
+}
+
+/**
+ * Gets the features the server declared as enabled. Empty while the protocol is unknown.
+ */
+export function getSchemaFeatures(): string[] {
+  return apiProtocol?.enableFeatures || [];
+}
+
+/**
+ * Whether the server declared the given feature as enabled. Case insensitive and generic, so
+ * every feature (not only "ai_chat") is answered by the same check.
+ */
+export function hasSchemaFeature(feature: string): boolean {
+  if (!feature) return false;
+  const name = feature.trim().toLowerCase();
+  return getSchemaFeatures().some((item) =>
+    typeof item === "string" && item.trim().toLowerCase() === name,
+  );
+}
+
+/**
+ * Loads the protocol meta once when it is not known yet. The protocol api is the only source of
+ * <see cref="getSchemaFeatures"/>, so hosts that gate UI on a feature call this before reading it.
+ */
+export async function ensureSchemaApiProtocol(): Promise<
+  ISchemaApiProtocolMeta | undefined
+> {
+  if (apiProtocol) return apiProtocol;
+
+  try {
+    const provider = getAppSchemaProvider();
+    if (provider) {
+      const response = await provider.protocol();
+      if (response) setSchemaApiProtocol(response);
+    }
+
+    // use default if not provided
+    if (!apiProtocol) setSchemaApiProtocol({ name: "Default" });
+  } catch (ex) {
+    console.warn("Invalid schema-api-protocol meta tag content.");
+    setSchemaApiProtocol({ name: "Default" });
+  }
+  return apiProtocol;
 }
 
 // Read protocol meta if defined
@@ -156,21 +201,7 @@ export async function postSchemaApi(
 
     // Read protocol meta if not yet defined
     if (!noProtocol) {
-      if (!apiProtocol) {
-        try {
-          const provider = getAppSchemaProvider();
-          if (provider) {
-            const response = await provider.protocol();
-            if (response) setSchemaApiProtocol(response);
-          }
-
-          // use default if not provided
-          if (!apiProtocol) setSchemaApiProtocol({ name: "Default" });
-        } catch (ex) {
-          console.warn("Invalid schema-api-protocol meta tag content.");
-          setSchemaApiProtocol({ name: "Default" });
-        }
-      }
+      await ensureSchemaApiProtocol();
 
       // build request according to protocol
       if (apiProtocol?.request && apiProtocol.request.wrap) {

@@ -1,6 +1,6 @@
-import { StructNode,  StringNode,  StructType, type FuncExp, type IValueAccess, type IPropertyProvider, getNodeType, FunctionType } from "schema-node-core";
+import { StructNode,  StringNode,  StructType, type FuncExp, type IValueAccess, type IPropertyProvider, getNodeType } from "schema-node-core";
 import type { WorkflowArgsNode } from "./workflowArgsNode";
-import type { WorkflowType } from "../../workflow/runtime";
+import type { WorkflowNodeType } from "../runtime";
 
 /** The expression node contains the expression definition, used to apply the relations from the function argument */
 export class WorkflowNode extends StructNode
@@ -29,7 +29,7 @@ export class WorkflowNode extends StructNode
 
   private refreshExpArgs = async () => {
     const workflow = this.workflow.value as string;
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
     this.args.refreshWorkflow(workflowType);
   }
 
