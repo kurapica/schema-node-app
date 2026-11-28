@@ -1,12 +1,14 @@
-import { AccessEntryConsumer, AccessValueTypeProvider, Append, ARRAY_ELEMENT, ARRAY_PREVIOUS, Assign, Attach, Base, BlackList, buildFuncCall, Call, CascadeDepth, DataNodeType, Default, Description, Display, DisplayOnly, EntrySource, EntrySourceProvider, Generics, InVisible, KindProvider, Meta, NODE_KIND_ARRAY, NODE_KIND_BOOL, NODE_KIND_DATE, NODE_KIND_DECIMAL, NODE_KIND_ENUM, NODE_KIND_INT, NODE_KIND_STRING, NODE_SELF, NodeKind, NS_SYSTEM_BOOL, NS_SYSTEM_INTRINSIC, NS_SYSTEM_LIST, NS_SYSTEM_LOGIC, NS_SYSTEM_OBJECT, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_FUNC_CALL_ARG, NS_SYSTEM_SCHEMA_NODE_TYPE, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE, NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, NS_SYSTEM_SCHEMA_REFLECT_TYPE, NS_SYSTEM_STRING, OfNodeKind, OverrideType, PrimaryIndex, Relation, Relations, Require, RuntimeNodeType, SCHEMA_KIND_NODE_FUNC_ARG, SCHEMA_KIND_ORDER_FUNC, SchemaKind, SchemaType, UpLimitString, Valid, Visible, ENTITY_PRIMARY_KEY_MAX_LEN } from "schema-node-core";
+import { AccessEntryConsumer, AccessValueTypeProvider, Append, ARRAY_ELEMENT, ARRAY_PREVIOUS, Assign, Attach, Base, BlackList, buildFuncCall, Call, CascadeDepth, DataNodeType, Default, Description, Display, DisplayOnly, EntrySource, EntrySourceProvider, Generics, InVisible, KindProvider, Meta, NODE_KIND_ARRAY, NODE_KIND_BOOL, NODE_KIND_DATE, NODE_KIND_DECIMAL, NODE_KIND_ENUM, NODE_KIND_INT, NODE_KIND_STRING, NODE_SELF, NodeKind, NS_SYSTEM_BOOL, NS_SYSTEM_INTRINSIC, NS_SYSTEM_LIST, NS_SYSTEM_LOGIC, NS_SYSTEM_OBJECT, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_FUNC_CALL_ARG, NS_SYSTEM_SCHEMA_NODE_TYPE, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE, NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, NS_SYSTEM_SCHEMA_REFLECT_TYPE, NS_SYSTEM_STRING, OfNodeKind, OverrideType, PrimaryIndex, Relation, Relations, Require, RuntimeNodeType, SCHEMA_KIND_NODE_FUNC_ARG, SCHEMA_KIND_ORDER_FUNC, SchemaKind, SchemaType, UpLimitString, Valid, Visible, ENTITY_PRIMARY_KEY_MAX_LEN, FuncArgsNode } from "schema-node-core";
 
 import type { CallArg, FuncArg, ValueType } from "schema-node-core";
 import type { WorkflowNodeSchema, WorkflowSchema, WorkflowStepSchema } from "./type";
 
-import { SCHEMA_KIND_NODE_WORKFLOW, SCHEMA_KIND_NODE_WORKFLOW_NODE, SCHEMA_KIND_NODE_WORKFLOW_STEP, SCHEMA_KIND_ORDER_WORKFLOW, SCHEMA_KIND_ORDER_WORKFLOW_NODE, SCHEMA_KIND_ORDER_WORKFLOW_STEP, NS_SYSTEM_SCHEMA_WORKFLOW, NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW, NODE_KIND_WORKFLOW, NODE_KIND_WORKFLOW_NODE } from "../../utils/constant";
+import { SCHEMA_KIND_NODE_WORKFLOW, SCHEMA_KIND_NODE_WORKFLOW_NODE, SCHEMA_KIND_NODE_WORKFLOW_STEP, SCHEMA_KIND_ORDER_WORKFLOW, SCHEMA_KIND_ORDER_WORKFLOW_NODE, SCHEMA_KIND_ORDER_WORKFLOW_STEP, NS_SYSTEM_SCHEMA_WORKFLOW, NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW, NODE_KIND_WORKFLOW, NODE_KIND_WORKFLOW_NODE, NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE } from "../../utils/constant";
 import { WorkflowNodeType, WorkflowType } from "./runtime";
 import { WorkflowNode } from "./node/workflowNode";
 import { WorkflowArgsNode } from "./node/workflowArgsNode";
+import { WorkflowCallNode } from "./node/workflowCallNode";
+import { WorkflowCallArgsNode } from "./node/workflowCallArgsNode";
 
 /** The workflow node schema meta */
 @Meta(SchemaKind, [SCHEMA_KIND_NODE_WORKFLOW_NODE, SCHEMA_KIND_ORDER_WORKFLOW_NODE])
@@ -50,7 +52,8 @@ class WorkflowSchemaMeta implements WorkflowSchema {
 
     /** The workflow arguments */
     @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_FUNC}.args`)
-    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_LOGIC}.notempty`, NODE_SELF, '@payload'))
+    @Meta(DataNodeType, FuncArgsNode)
+    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_LOGIC}.notempty`, '@payload'))
     args?: FuncArg[];
 
     /** Whether persistence the workflow */
@@ -86,13 +89,13 @@ class WorkflowStepSchemaMeta implements WorkflowStepSchema {
     /** The workflow node payload */
     @Meta(SchemaType, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE)
     @Meta(DisplayOnly, true)
-    @Relation(Default, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.getpayloadtype`, '@type'))
+    @Relation(Default, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE}.getpayloadtype`, '@type'))
     payload: string = '';
 
     /** The workflow node arguments */
     @Meta(SchemaType, `${NS_SYSTEM_LIST}<${NS_SYSTEM_SCHEMA_FUNC_CALL_ARG}>`)
     @Meta(DataNodeType, WorkflowArgsNode)
-    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.hasargs`, '@type'))
+    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE}.hasargs`, '@type'))
     args?: CallArg[];
 
     /** The workflow node previous nodes */
@@ -103,13 +106,13 @@ class WorkflowStepSchemaMeta implements WorkflowStepSchema {
 
     /** The workflow node state */
     @Meta(SchemaType, NS_SYSTEM_OBJECT)
-    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.hasstate`, '@type'))
-    @Relation(OverrideType, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.getstatetype`, '@type'))
+    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE}.hasstate`, '@type'))
+    @Relation(OverrideType, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE}.getstatetype`, '@type'))
     state?: unknown;
 
     /** Fork the workflow node for multiple instances */
     @Meta(SchemaType, NS_SYSTEM_BOOL)
-    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.isforkable`, '@type'))
+    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE}.isforkable`, '@type'))
     fork?: boolean;
 
     /** The fork key paths in the payload */
@@ -117,7 +120,7 @@ class WorkflowStepSchemaMeta implements WorkflowStepSchema {
     @Relation(AccessEntryConsumer, Assign, buildFuncCall(NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, NODE_SELF, false, NODE_KIND_ENUM, NODE_KIND_STRING, NODE_KIND_INT, NODE_KIND_DECIMAL, NODE_KIND_DATE, NODE_KIND_BOOL), `forkKey.${ARRAY_ELEMENT}`)
     @Relation(AccessValueTypeProvider, Assign, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_TYPE}.getaccessvaluetype`, '@payload', NODE_SELF), `forkKey.${ARRAY_ELEMENT}`)
     @Relation(EntrySource, Assign, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_TYPE}.getaccessentries`, '@payload', NODE_SELF), `forkKey.${ARRAY_ELEMENT}`)
-    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.isforkable`, '@type'))
+    @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW_NODE}.isforkable`, '@type'))
     @Relation(InVisible, Call, buildFuncCall(NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, '@payload', false, NODE_KIND_ARRAY))
     forkKey?: string[];
 
@@ -151,3 +154,22 @@ class WorkflowNodeTypeMeta {}
 @Meta(Base, NS_SYSTEM_SCHEMA_NODE_TYPE)
 @Meta(Valid, buildFuncCall(NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, NODE_SELF, false, NODE_KIND_WORKFLOW))
 class WorkflowTypeMeta {}
+
+@Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.call`)
+@Meta(DataNodeType, WorkflowCallNode)
+class WorkflowCall {
+
+    @Meta(SchemaType, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE)
+    @Meta(DisplayOnly, true)
+    @Meta(InVisible, true)
+    payload?: string;
+
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
+    @Meta(Valid, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.notforkable`, NODE_SELF))
+    @Relation(Valid, Assign, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.withpayload`, NODE_SELF, '@payload'))
+    workflow?: string;
+
+    @Meta(DataNodeType, WorkflowCallArgsNode)
+    @Meta(Valid, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.hasargs`, '@workflow'))
+    args?: CallArg[];
+}
