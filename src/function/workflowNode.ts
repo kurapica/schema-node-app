@@ -1,4 +1,4 @@
-import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE } from "schema-node-core";
+import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE, type IValueTypeAccess } from "schema-node-core";
 import { WorkflowNodeType } from "../schema/workflow/runtime";
 import { Forkable } from "../schema/workflow/property";
 
@@ -63,6 +63,26 @@ export class SystemReflectWorkflowNode
   {
     const workflowType = workflownode ? await getNodeType(workflownode) as WorkflowNodeType : undefined;
     return workflowType?.getProperty(Forkable)?.getValue<boolean>() ?? false;
+  }
+
+  /** Whether the payload of the workflow node is assiable to a specific type */
+  @Meta(Return, NS_SYSTEM_BOOL)
+  static async ispayloadtype(
+    @Meta(ArgName, "workflownode")
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
+    @Meta(Require, true)
+    workflownode: string,
+
+    @Meta(ArgName, "type")
+    @Meta(SchemaType, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE)
+    @Meta(Require, true)
+    payloadtype: string
+  ): Promise<boolean>
+  {
+    const valueType = !payloadtype ? undefined : await getNodeType(payloadtype) as unknown as IValueTypeAccess | undefined;
+    if (!valueType) return true;
+    const workflowType = workflownode ? await getNodeType(workflownode) as WorkflowNodeType : undefined;
+    return workflowType?.payload && workflowType.payload.isAssignableTo(valueType) || false;
   }
 
   /** Get the payload type of the workflow */
