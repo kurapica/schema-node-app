@@ -1,96 +1,72 @@
-import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, combinePaths, Display, EntryRoot, getPropertyValue, NODE_KIND_ARRAY, NS_SYSTEM_ENTRY_ACCESS, NS_SYSTEM_LIST, NS_SYSTEM_STRING, setPropertyValue, ValueType, type Entry, type EntryAccess, NS_SYSTEM_SCHEMA_FUNC } from "schema-node-core";
-import { WorkflowNodeType } from "../schema/workflow/runtime";
-import { Forkable } from "../schema/workflow/property";
+import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, combinePaths, Display, EntryRoot, getPropertyValue, NODE_KIND_ARRAY, NS_SYSTEM_ENTRY_ACCESS, NS_SYSTEM_LIST, NS_SYSTEM_STRING, setPropertyValue, ValueType, type Entry, type EntryAccess, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE } from "schema-node-core";
+import { WorkflowType, WorkflowNodeType } from "../schema/workflow/runtime";
 
 import { NODE_KIND_FUNCTION, NS_SYSTEM_BOOL } from "schema-node-core";
-import { NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW, NS_SYSTEM_SCHEMA_WORKFLOW } from "../utils";
+import { NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW, NS_SYSTEM_SCHEMA_WORKFLOW } from "../utils/constant";
 import type { FuncArg } from "schema-node-core";
-import type { WorkflowStepSchema } from "../schema";
+import type { WorkflowStepSchema } from "../schema/workflow/type";
 
 @Meta(SchemaType, NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW)
 @Meta(OfNodeKind, NODE_KIND_FUNCTION)
 export class SystemReflectWorkflow
 {
-  /** Whether the workflow kind is the same */
+  /** Checks if the workflow type's payload type match the given type */
   @Meta(Return, NS_SYSTEM_BOOL)
-  static async iskind(
-    @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
-    workflow: string | undefined,
-
-    @Meta(ArgName, "kind")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.kind`)
+  static async withpayload(
+    @Meta(ArgName, 'workflow')
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
     @Meta(Require, true)
-    kind: string
-  ): Promise<boolean>
-  {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
-    return workflowType?.workflowKind.toLowerCase() === kind.toLowerCase();
+    workflow: string,
+
+    @Meta(ArgName, 'type')
+    @Meta(SchemaType, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE)
+    type: string
+  ): Promise<boolean> {
+    if (!type?.length) return true;
+    const nodeType = !workflow ? undefined : await getNodeType(workflow) as WorkflowType | undefined;
+    if (!nodeType?.payloadType) return false;
+    const returnType = !type ? undefined : await getNodeType(type) as ValueType | undefined;
+    if (!returnType) return true;
+    return nodeType.payloadType.isAssignableTo(returnType) || false;
   }
 
   /** Whether the workflow has args */
   @Meta(Return, NS_SYSTEM_BOOL)
   static async hasargs(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
     @Meta(Require, true)
     workflow: string
   ): Promise<boolean>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
     return !!workflowType?.args?.length;
   }
 
-  /** Whether the workflow has state */
-  @Meta(Return, NS_SYSTEM_BOOL)
-  static async hasstate(
+  /** Get the payload type of the workflow */
+  @Meta(Return, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE)
+  static async getpayloadtype(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
     @Meta(Require, true)
     workflow: string
-  ): Promise<boolean>
+  ): Promise<string | undefined>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
-    return !!workflowType?.state;
-  }
-
-  /** Whether the workflow is forkable */
-  @Meta(Return, NS_SYSTEM_BOOL)
-  static async isforkable(
-    @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
-    @Meta(Require, true)
-    workflow: string
-  ): Promise<boolean>
-  {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
-    return workflowType?.getProperty(Forkable)?.getValue<boolean>() ?? false;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    return workflowType?.payloadType?.name;
   }
 
   /** Get the payload type of the workflow */
-  @Meta(Return, NS_SYSTEM_SCHEMA_WORKFLOW)
-  static async getpayloadtype(
+  @Meta(Return, NS_SYSTEM_BOOL)
+  static async notforkable(
     @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
+    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.type`)
     @Meta(Require, true)
     workflow: string
-  ): Promise<string | undefined>
+  ): Promise<boolean>
   {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
-    return workflowType?.payload?.name;
-  }
-
-  /** Get the state type of the workflow */
-  @Meta(Return, NS_SYSTEM_SCHEMA_WORKFLOW)
-  static async getstatetype(
-    @Meta(ArgName, "workflow")
-    @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.node.type`)
-    @Meta(Require, true)
-    workflow: string
-  ): Promise<string | undefined>
-  {
-    const workflowType = workflow ? await getNodeType(workflow) as WorkflowNodeType : undefined;
-    return workflowType?.state?.name;
+    const workflowType = workflow ? await getNodeType(workflow) as WorkflowType : undefined;
+    return workflowType?.isForkable === false;
   }
 
   /** Gets the sub entries of the workflow args and step payloads */

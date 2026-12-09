@@ -7,7 +7,18 @@ import { SCHEMA_KIND_NODE_WORKFLOW, SCHEMA_KIND_NODE_WORKFLOW_NODE, WORKFLOW_KIN
 
 /** The runtime type of a complete workflow definition. */
 export class WorkflowType extends NodeType {
+  private _payloadType?: IValueTypeAccess;
+  private _args?: FunArgsType;
   private _workflowSchema?: WorkflowSchema;
+
+  /** Return value type (resolved at load time). */
+  get payloadType(): IValueTypeAccess | undefined { return this._payloadType; }
+
+  /** Argument definitions. */
+  get args(): FunArgsType { return this._args! }
+
+  /** Whether the workflow has workflow step */
+  get isForkable(): boolean { return !!this._workflowSchema?.steps?.find(s => s.fork) }
 
   override loadProperties(): IProperty[] {
     this._workflowSchema = getPropertyValue<WorkflowSchema>(this.getNodeSchema(), "workflow");
@@ -15,6 +26,16 @@ export class WorkflowType extends NodeType {
   }
 
   override async load(threadId?: string) {
+    
+    // Load argument types
+    this._args = new FunArgsType(this._workflowSchema?.args ?? []);
+    await this._args.load(this.generics, this.genericParams, threadId);
+
+     // Resolve return type
+    this._payloadType = this._workflowSchema?.payload 
+      ? await getNodeType(this._workflowSchema.payload, this.generics, this.genericParams, undefined, threadId) as unknown as IValueTypeAccess | undefined
+      : undefined;
+
     for (const step of this._workflowSchema?.steps ?? []) {
       if (step.payload)
         step.payloadValueType = await getNodeType(step.payload, this.generics, this.genericParams, undefined, threadId) as ValueType;
