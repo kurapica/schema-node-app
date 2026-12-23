@@ -27,7 +27,7 @@
   "dependencies": {
     "axios": "^1.13.1",
     "bignumber.js": "^9.3.0",
-    "schema-node-core": "^2.0.16"
+    "schema-node-core": "workspace:*"
   },
   "devDependencies": {
     "madge": "^8.0.0",
