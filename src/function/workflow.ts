@@ -1,4 +1,4 @@
-import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, combinePaths, Display, EntryRoot, getPropertyValue, NODE_KIND_ARRAY, NS_SYSTEM_ENTRY_ACCESS, NS_SYSTEM_LIST, NS_SYSTEM_STRING, setPropertyValue, ValueType, type Entry, type EntryAccess, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE } from "schema-node-core";
+import { Meta, SchemaType, OfNodeKind, getNodeType, Require, Return, ArgName, _LS, combinePaths, Display, EntryRoot, getPropertyValue, NODE_KIND_ARRAY, NS_SYSTEM_ENTRY_ACCESS, NS_SYSTEM_LIST, NS_SYSTEM_STRING, setPropertyValue, ValueType, type Entry, type EntryAccess, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE, CollectionAccess, ArrayType, Variadic } from "schema-node-core";
 import { WorkflowType, WorkflowNodeType } from "../schema/workflow/runtime";
 
 import { NODE_KIND_FUNCTION, NS_SYSTEM_BOOL } from "schema-node-core";
@@ -84,6 +84,11 @@ export class SystemReflectWorkflow
     @Meta(SchemaType, `${NS_SYSTEM_LIST}<${NS_SYSTEM_STRING}`)
     previous?: string[],
 
+    @Meta(ArgName, 'isCollection')
+    @Meta(SchemaType, NS_SYSTEM_BOOL)
+    @Meta(CollectionAccess, true)
+    isCollection?: boolean,
+    
     @Meta(ArgName, 'path')
     @Meta(SchemaType, NS_SYSTEM_STRING)
     path?: string,
@@ -106,14 +111,22 @@ export class SystemReflectWorkflow
     if (args?.length) {
       for (const arg of args) {
         if (!arg.name || !arg.type) continue;
-        const argType = await getNodeType(arg.type) as ValueType;
+        let argType = await getNodeType(arg.type) as ValueType;
         if (!argType) continue;
-        const entry: Entry<string> = { value: arg.name, hasChildren: argType.kind !== NODE_KIND_ARRAY && argType.hasAccessEntries };
+        
+        /** If the argument is variadic, then the type is the array type */
+        if (getPropertyValue(arg, Variadic) && !(argType instanceof ArrayType)){
+          argType = argType.arrayType ?? await getNodeType(`${NS_SYSTEM_LIST}<${arg.type}>`) as ValueType;
+          if (!argType) continue;
+        }
+        
+        const entry: Entry<string> = { value: arg.name, hasChildren:  (isCollection || argType.kind !== NODE_KIND_ARRAY) && argType.hasAccessEntries };
         setPropertyValue(entry, Display, getPropertyValue(arg, Display) ?? _LS(arg.name));
         first.push(entry);
         if (!curr && path && (path === arg.name.toLowerCase() || path.startsWith(`${arg.name.toLowerCase()}.`))) {
           curr = entry;
           valueType = argType;
+        if (isCollection && argType instanceof ArrayType) valueType = argType.element;
         }
       }
     }
@@ -139,12 +152,13 @@ export class SystemReflectWorkflow
       if (!step.name || !step.type) continue;
       const ftype = await getNodeType(step.type) as WorkflowNodeType;
       if (!ftype?.payload) continue;
-      const entry: Entry<string> = { value: step.name, hasChildren: ftype.payload.kind !== NODE_KIND_ARRAY && ftype.payload.hasAccessEntries };
+      const entry: Entry<string> = { value: step.name, hasChildren: (isCollection || ftype.payload.kind !== NODE_KIND_ARRAY) && ftype.payload.hasAccessEntries };
       setPropertyValue(entry, Display, getPropertyValue(step, Display) ?? _LS(step.name));
       first.push(entry);
       if (!curr && path && (path === step.name.toLowerCase() || path.startsWith(`${step.name.toLowerCase()}.`))) {
         curr = entry;
         valueType = ftype.payload;
+        if (isCollection && ftype.payload instanceof ArrayType) valueType = ftype.payload.element;
       }
     }
 
@@ -204,20 +218,25 @@ export class SystemReflectWorkflow
   ): Promise<string | undefined> {
     path = path?.toLowerCase();
     if (!path) return undefined;
-    const dotIndex = path.indexOf('.');
-    const fieldName = dotIndex === -1 ? path : path.substring(0, dotIndex);
+    const paths = path.split('.');
+    const fieldName = paths[0].toLowerCase();
+    let valueType: ValueType | undefined;
 
     // check workflow args first
     const argType = args?.find(a => a.name?.toLowerCase() === fieldName)?.type;
     if (argType) {
-      const valueType = await getNodeType(argType) as ValueType;
-      return dotIndex === -1 ? valueType?.name : valueType?.getAccessValueType(path.substring(dotIndex + 1))?.name;
+      valueType = await getNodeType(argType) as ValueType;
     }
-
-    // then step nodes
-    const stepType = steps?.find(s => s.name.toLowerCase() === fieldName)?.type;
-    const valueType = stepType ? (await getNodeType(stepType) as WorkflowNodeType)?.payload : undefined;
-    return dotIndex === -1 ? valueType?.name : valueType?.getAccessValueType(path.substring(dotIndex + 1))?.name;
+    else {
+      const stepType = steps?.find(s => s.name?.toLowerCase() === fieldName)?.type;
+      valueType = stepType ? (await getNodeType(stepType) as WorkflowNodeType)?.payload : undefined;
+    }
+    for (let i = 1; i < paths.length; i++)
+    {
+      if (!valueType) return undefined;
+      if (valueType instanceof ArrayType) valueType = valueType.element;
+      valueType = valueType?.getAccessValueType(paths[i]) as ValueType;
+    }
+    return valueType?.name;
   }
-
 }

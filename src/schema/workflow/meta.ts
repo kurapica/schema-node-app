@@ -1,4 +1,4 @@
-import { AccessEntryConsumer, AccessValueTypeProvider, Append, ARRAY_ELEMENT, ARRAY_PREVIOUS, Assign, Attach, Base, BlackList, buildFuncCall, Call, CascadeDepth, DataNodeType, Default, Description, Display, DisplayOnly, EntrySource, EntrySourceProvider, Generics, InVisible, KindProvider, Meta, NODE_KIND_ARRAY, NODE_KIND_BOOL, NODE_KIND_DATE, NODE_KIND_DECIMAL, NODE_KIND_ENUM, NODE_KIND_INT, NODE_KIND_STRING, NODE_SELF, NodeKind, NS_SYSTEM_BOOL, NS_SYSTEM_INTRINSIC, NS_SYSTEM_LIST, NS_SYSTEM_LOGIC, NS_SYSTEM_OBJECT, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_FUNC_CALL_ARG, NS_SYSTEM_SCHEMA_NODE_TYPE, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE, NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, NS_SYSTEM_SCHEMA_REFLECT_TYPE, NS_SYSTEM_STRING, OfNodeKind, OverrideType, PrimaryIndex, Relation, Relations, Require, RuntimeNodeType, SCHEMA_KIND_NODE_FUNC_ARG, SCHEMA_KIND_ORDER_FUNC, SchemaKind, SchemaType, UpLimitString, Valid, Visible, ENTITY_PRIMARY_KEY_MAX_LEN, FuncArgsNode } from "schema-node-core";
+import { AccessEntryConsumer, AccessValueTypeProvider, Append, ARRAY_ELEMENT, ARRAY_PREVIOUS, Assign, Attach, Base, BlackList, buildFuncCall, Call, CascadeDepth, DataNodeType, Default, Description, Display, DisplayOnly, EntrySource, EntrySourceProvider, Generics, InVisible, KindProvider, Meta, NODE_KIND_ARRAY, NODE_KIND_BOOL, NODE_KIND_DATE, NODE_KIND_DECIMAL, NODE_KIND_ENUM, NODE_KIND_INT, NODE_KIND_STRING, NODE_SELF, NodeKind, NS_SYSTEM_BOOL, NS_SYSTEM_INTRINSIC, NS_SYSTEM_LIST, NS_SYSTEM_LOGIC, NS_SYSTEM_OBJECT, NS_SYSTEM_SCHEMA_FUNC, NS_SYSTEM_SCHEMA_FUNC_CALL_ARG, NS_SYSTEM_SCHEMA_NODE_TYPE, NS_SYSTEM_SCHEMA_NODE_VALUE_TYPE, NS_SYSTEM_SCHEMA_REFLECT_IS_NODE_KIND, NS_SYSTEM_SCHEMA_REFLECT_TYPE, NS_SYSTEM_STRING, OfNodeKind, OverrideType, PrimaryIndex, Relation, Relations, Require, RuntimeNodeType, SCHEMA_KIND_NODE_FUNC_ARG, SCHEMA_KIND_ORDER_FUNC, SchemaKind, SchemaType, UpLimitString, Valid, Visible, ENTITY_PRIMARY_KEY_MAX_LEN, VariadicEnable } from "schema-node-core";
 
 import type { CallArg, FuncArg, ValueType } from "schema-node-core";
 import type { WorkflowNodeSchema, WorkflowSchema, WorkflowStepSchema } from "./type";
@@ -32,6 +32,7 @@ class WorkflowNodeSchemaMeta implements WorkflowNodeSchema {
     session?: string;
 
     @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_FUNC}.args`)
+    @Meta(VariadicEnable, true)
     args?: FuncArg[];
 }
 
@@ -41,7 +42,7 @@ class WorkflowNodeSchemaMeta implements WorkflowNodeSchema {
 @Meta(RuntimeNodeType, WorkflowType)
 @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_WORKFLOW}.schema`)
 @Meta(Attach, SCHEMA_KIND_NODE_WORKFLOW)
-@Meta(EntrySourceProvider, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.getaccessentries`, '@args', `@steps.${ARRAY_PREVIOUS}`, `@steps.${ARRAY_ELEMENT}.previous`, NODE_SELF))
+@Meta(EntrySourceProvider, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.getaccessentries`, '@args', `@steps.${ARRAY_PREVIOUS}`, `@steps.${ARRAY_ELEMENT}.previous`, false, NODE_SELF))
 @Meta(AccessValueTypeProvider, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.getaccessvaluetype`, '@args', `@steps.${ARRAY_PREVIOUS}`, NODE_SELF))
 @Meta(KindProvider, SCHEMA_KIND_NODE_FUNC_ARG)
 @Relation(EntrySource, Assign, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.getaccessentries`, `@steps.${ARRAY_PREVIOUS}`), `steps.${ARRAY_ELEMENT}.previous.${ARRAY_ELEMENT}`)
@@ -52,7 +53,7 @@ class WorkflowSchemaMeta implements WorkflowSchema {
 
     /** The workflow arguments */
     @Meta(SchemaType, `${NS_SYSTEM_SCHEMA_FUNC}.args`)
-    @Meta(DataNodeType, FuncArgsNode)
+    @Meta(VariadicEnable, true)
     @Relation(Visible, Call, buildFuncCall(`${NS_SYSTEM_LOGIC}.notempty`, '@payload'))
     args?: FuncArg[];
 
@@ -169,6 +170,7 @@ class WorkflowCall {
     @Relation(Valid, Assign, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.withpayload`, NODE_SELF, '@payload'))
     workflow?: string;
 
+    @Meta(SchemaType, `${NS_SYSTEM_LIST}<${NS_SYSTEM_SCHEMA_FUNC_CALL_ARG}>`)
     @Meta(DataNodeType, WorkflowCallArgsNode)
     @Meta(Valid, buildFuncCall(`${NS_SYSTEM_SCHEMA_REFLECT_WORKFLOW}.hasargs`, '@workflow'))
     args?: CallArg[];

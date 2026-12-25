@@ -1,4 +1,4 @@
-import { DataNode, StructNode, FunctionType, StringNode, ApplyMode, type CallArg, StructType, Observable, type IValueAccess, ArrayType, type IPropertyProvider, type Observer, FUNC_RETURN, splitString, ARRAY_ELEMENT, type ValueAccessFactory, NS_SYSTEM_SCHEMA_FUNC, type LocaleString, Display, _LS, ReadOnly, EntrySource, buildFuncCall, NS_SYSTEM_SCHEMA_REFLECT_FUNC, ARRAY_PREVIOUS, NODE_SELF, AccessEntryConsumer, NS_SYSTEM_SCHEMA_REFLECT_TYPE, SystemReflectType } from "schema-node-core";
+import { DataNode, StructNode, StringNode, type CallArg, StructType, Observable, type IValueAccess, ArrayType, type IPropertyProvider, type Observer, FUNC_RETURN, splitString, ARRAY_ELEMENT, type ValueAccessFactory, NS_SYSTEM_SCHEMA_FUNC, type LocaleString, Display, _LS, ReadOnly } from "schema-node-core";
 import { WorkflowCallVarNode } from "./workflowCallVarNode";
 import type { WorkflowType } from "../runtime";
 import { WorkflowCallArgNode } from "./workflowCallArgNode";
@@ -134,7 +134,7 @@ export class WorkflowCallArgsNode extends DataNode implements Iterable<StructNod
     if (!arg) return undefined;
     if (arg instanceof WorkflowCallVarNode) 
       return paths.length == 1 ? arg : undefined; // only support direct access for variadic argument
-    return arg.getAccessValue(paths[1]);
+    return paths.length == 1 ? arg : arg.getAccessValue(paths[1]);
   }
 
   // #endregion
