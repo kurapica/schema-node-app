@@ -100,7 +100,7 @@ export class AppNode implements IValueAccess, IAppNode {
   get isEmpty(): boolean { return this._appFieldNodes.length === 0; }
   get original(): unknown { return undefined; }
   get rawValue(): unknown { return undefined; }
-  setValue(value: unknown): void { throw new Error("Can't set value to app node"); }
+  setValue(value: unknown, confirm?: boolean): void { throw new Error("Can't set value to app node"); }
   getValue(): unknown { return undefined; }
   
   /** Whether any of the input fields have changed. */

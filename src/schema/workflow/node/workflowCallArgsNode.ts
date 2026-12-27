@@ -51,7 +51,7 @@ export class WorkflowCallArgsNode extends DataNode implements Iterable<StructNod
     return this._args.length == 0 && (this._varArg?.isEmpty ?? true);
   }
 
-  override setValue(value: unknown) {
+  override setValue(value: unknown, confirm?: boolean) {
     this._initData = value as CallArg[] ?? [];
     this.rebuildArgs();
   }

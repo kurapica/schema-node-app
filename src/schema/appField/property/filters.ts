@@ -33,7 +33,6 @@ class FieldFilterMeta implements FieldFilter {
     filter: string;
 
     @Meta(SchemaType, NS_SYSTEM_SCHEMA_FUNC_TYPE)
-    @Meta(PrimaryIndex, 1)
     @Meta(Valid, buildFuncCall(NS_SYSTEM_SCHEMA_REFLECT_FUNC_WITH_RETURN, NODE_SELF, NS_SYSTEM_BOOL))
     @Relation(Visible, Call, buildFuncCall(NS_SYSTEM_LOGIC_EQ, '@mode', FieldFilterMode.Filter))
     filterFunc?: string;
