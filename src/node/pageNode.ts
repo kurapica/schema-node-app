@@ -1,10 +1,13 @@
-import { ArrayNode, ArrayType, DataNode, Display, FunctionType, StructType, ValueType, isNull, deepClone, debounce, getNodeType, getCachedNodeType } from "schema-node-core";
+import { ArrayNode, ArrayType, DataNode, Display, FunctionType, StructType, isNull, deepClone, debounce, getNodeType } from "schema-node-core";
 import { queryAppData } from "../runtime/batchQuery";
 import { Filters } from "../schema/appField/property";
 import { FieldFilterMode } from "../enum/fieldFilterMode";
 import { isAppNode } from "../schema/app/type";
+import { AppScopeType } from "../enum/appScopeType";
+import { ScopePolicy } from "../schema/app/property";
 
 import type { IPropertyProvider, IValueAccess, LocaleString } from "schema-node-core";
+import type { AppScopePolicy } from "../schema/app/property";
 import type { IAppDataFieldResult, IAppDataQueryOrder } from "../schema/app/type";
 import type { FieldFilter } from "../schema/appField/property";
 import { Deleted } from "../property/common/deleted";
@@ -171,17 +174,21 @@ export class PageNode extends ArrayNode {
 
     let appNode = this.parent;
     while (appNode && !(isAppNode(appNode))) appNode = appNode.parent;
-    if (!(appNode && isAppNode(appNode) && appNode.target)) return;
+    if (!(appNode && isAppNode(appNode))) return;
+
+    // System level apps are queried without a business target, the same rule as AppNode.reload
+    const target = appNode.target;
+    if (!target && appNode.getPropertyValue<AppScopePolicy>(ScopePolicy)?.type !== AppScopeType.SystemLevel) return;
 
     try {
       const res = await queryAppData({
         app: appNode.appType.name,
-        target: appNode.target,
+        target: target || "00000000-0000-0000-0000-000000000000",
         fields: [this.name || ""],
         querys: {
           [this.name || ""]: {
             take: count,
-            skip: page * count,
+            skip: count ? page * count : 0,
             descend,
             filter,
             orderBy,
@@ -312,23 +319,23 @@ export class PageNode extends ArrayNode {
 
     for (const f of filterConfigs) {
       if (f.mode === FieldFilterMode.Filter) {
-        // Function filter: create input nodes from function args (skip first arg = field type)
-        const funcType = getCachedNodeType(f.filter);
+        // Function filter: the function is declared by `filterFunc`, its first argument is the
+        // array element itself, so only the rest arguments are user-editable inputs.
+        if (!f.filterFunc) continue;
+        const funcType = await getNodeType(f.filterFunc) as FunctionType | undefined;
         if (funcType instanceof FunctionType && funcType.args.length > 1) {
           const nodes: DataNode[] = [];
           let allValid = true;
           for (let i = 1; i < funcType.args.length; i++) {
-            const arg = funcType.args[i];
-            const argType = await getNodeType(arg.type) as ValueType | undefined;
-            if (!argType || !(argType as any).create) { allValid = false; break; }
-            const node = (argType as any).create(undefined, this, ...this.propertyProviders) as DataNode;
-            if (node) {
-              node.setPropertyValue<LocaleString>(Display, { key: arg.name });
-              nodes.push(node);
-            }
+            const arg = funcType.args.at(i)!;
+            const node = arg.type?.create?.(undefined, this, ...this.propertyProviders) as DataNode | undefined;
+            if (!node) { allValid = false; break; }
+            const display = arg.getPropertyValue<LocaleString>(Display) ?? arg.type?.getPropertyValue<LocaleString>(Display);
+            node.setPropertyValue<LocaleString>(Display, display ?? { key: arg.name });
+            nodes.push(node);
           }
           if (allValid && nodes.length) {
-            this._appFieldFilter.push({ mode: f.mode, filter: f.filter, nodes });
+            this._appFieldFilter.push({ mode: f.mode, filter: f.filterFunc, nodes });
           }
         }
       } else {
@@ -355,22 +362,16 @@ export class PageNode extends ArrayNode {
 
     const filter: { [key: string]: any } = {};
     this._appFieldFilter.forEach((f) => {
-      if (f.mode === FieldFilterMode.Filter) {
-        const funcType = getCachedNodeType(f.filter);
-        if (funcType instanceof FunctionType && f.nodes) {
-          const args: any[] = [];
-          for (let i = 0; i < f.nodes.length; i++) {
-            const data = f.nodes[i].rawValue;
-            if (isNull(data)) return; // skip this filter if any arg is null
-            args.push(data);
-          }
-          filter[f.filter] = args;
-        }
-      } else {
-        const data = f.nodes && f.nodes.length ? f.nodes[0].rawValue : undefined;
-        if (isNull(data)) return;
-        filter[f.filter] = data;
+      const args: any[] = [];
+      for (const node of f.nodes || []) {
+        const data = node.rawValue;
+        if (isNull(data)) return; // skip this filter if any value is empty
+        args.push(data);
       }
+      if (!args.length) return;
+
+      // Light filters are keyed by the field name, function filters by the function name
+      filter[f.filter] = f.mode === FieldFilterMode.Filter ? args : args[0];
     });
 
     await this.setPage(

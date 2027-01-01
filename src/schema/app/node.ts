@@ -274,7 +274,8 @@ export class AppNode implements IValueAccess, IAppNode {
       const n = pageableNode[i];
       n.setPropertyValue(Loaded, true, this);
       const pageNode = n as PageNode;
-      pageNode.setPage(pageNode.page);
+      // awaited, so the caller of reload sees the loaded page instead of an empty array
+      await pageNode.setPage(pageNode.page);
     }
   }
 
